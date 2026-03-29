@@ -25,12 +25,15 @@ const IMAGE_EXT = /\.(png|jpe?g|gif|webp)$/i;
 
 export async function forwardMessage(msg: Message): Promise<void> {
   // Gate checks
-  if (msg.author.bot) return;
   if (!config.allowedChannels.has(msg.channelId)) return;
+  // Allow webhook/crosspost messages (from followed announcement channels) but skip other bots
+  const isCrosspost = msg.flags.has("Crossposted") || msg.flags.has("IsCrosspost") || msg.webhookId !== null;
+  if (msg.author.bot && !isCrosspost) return;
   if (isDuplicate(msg.id, msg.content)) return;
 
   const channelName = "name" in msg.channel ? (msg.channel as { name: string }).name : msg.channelId;
-  const header = `<b>#${escapeHtml(channelName)}</b> | <b>${escapeHtml(msg.author.displayName ?? msg.author.username)}</b>`;
+  const sourceRef = msg.reference?.guildId ? " (followed)" : "";
+  const header = `<b>#${escapeHtml(channelName)}</b> | <b>${escapeHtml(msg.author.displayName ?? msg.author.username)}</b>${sourceRef}`;
 
   // Build text body
   const textParts: string[] = [header];
