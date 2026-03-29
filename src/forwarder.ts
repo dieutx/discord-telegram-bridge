@@ -39,8 +39,11 @@ export async function forwardMessage(msg: Message): Promise<void> {
   const textParts: string[] = [header];
   if (msg.content) textParts.push(escapeHtml(msg.content));
 
-  // Embeds
+  // Embeds — skip auto-generated link previews (type "link"/"image"/"video"/"gifv")
+  // and skip "rich" embeds that just repeat a URL already in the message content
   for (const embed of msg.embeds) {
+    if (embed.data.type && embed.data.type !== "rich") continue;
+    if (embed.url && msg.content.includes(embed.url)) continue;
     const formatted = formatEmbed(embed);
     if (formatted) textParts.push(formatted);
   }
